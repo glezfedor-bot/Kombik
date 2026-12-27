@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Комбик: музыкальное оборудование</title>
+<meta name="claude:search" content="Демо интернет-магазина музыкального оборудования. Есть каталог товаров и поделок, барахолка и корзина. Заказы и объявления в демо никуда не отправляются.">
+<style>
+:root{color-scheme:light;--bg:#e9ecef;--card:#fff;--ink:#17191c;--amp:#1d2a44;--knob:#f2b705;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12151b;--card:#1e232d;--ink:#eef0f3}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12151b;--card:#1e232d;--ink:#eef0f3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--amp);color:#fff;padding:16px 5%;border-bottom:6px solid var(--knob)}
+.logo{font:400 26px Impact,sans-serif}nav{display:flex;flex-wrap:wrap;gap:16px;margin-top:8px}nav a{color:#fff}
+main{max-width:1000px;margin:auto;padding:24px 16px}
+h1{font:400 clamp(34px,9vw,60px)/1.1 Impact,sans-serif;margin:0 0 12px}
+.hero{background:var(--amp) repeating-linear-gradient(45deg,transparent 0 6px,#ffffff12 6px 8px);color:#fff;padding:32px 20px;border:3px solid var(--knob);border-radius:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+article,.row{background:var(--card);padding:14px;border-top:4px solid var(--knob)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+button{background:var(--knob);color:#17191c;border:0;border-radius:4px;padding:10px 16px;font:600 15px system-ui;cursor:pointer}
+form{display:grid;gap:10px;max-width:420px}input,textarea{font:inherit;padding:10px;background:var(--card);color:var(--ink);border:1px solid #888;border-radius:4px}
+</style>
+</head>
+<body>
+<header><div class="logo">Комбик</div><nav><a href="#home">Главная</a><a href="#product">Товары</a><a href="#craft">Поделки</a><a href="#flea">Барахолка</a><a href="#cart" id="cl">Корзина</a></nav></header>
+<main id="m"></main>
+<script>
+const items=[
+{t:'product',n:'Электрогитара',p:24000,d:'Корпус из ольхи, два хамбакера.'},
+{t:'product',n:'Комбоусилитель 20 Вт',p:11500,d:'Для дома и репетиций.'},
+{t:'product',n:'Динамический микрофон',p:4200,d:'Для вокала.'},
+{t:'craft',n:'Педалборд из фанеры',p:3500,d:'Ручная работа.'},
+{t:'flea',n:'Педаль дисторшн, б/у',p:2000,d:'Рабочая, есть потёртости.'}];
+let cart={},note='';
+const m=document.getElementById('m');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rub=n=>n.toLocaleString('ru-RU')+' ₽';
+const cards=l=>'<div class="grid">'+l.map(i=>`<article><h3>${esc(i.n)}</h3><p>${esc(i.d)}</p><p><b>${rub(i.p)}</b></p>${i.t==='flea'?'':`<button data-add="${items.indexOf(i)}">В корзину</button>`}</article>`).join('')+'</div>';
+function draw(){
+ const v=location.hash.slice(1)||'home',ids=Object.keys(cart);
+ document.getElementById('cl').textContent='Корзина ('+Object.values(cart).reduce((a,b)=>a+b,0)+')';
+ let h=note?`<p class="row">${note}</p>`:'';
+ if(v==='product'||v==='craft') h+=`<h1>${v==='craft'?'Поделки':'Товары'}</h1>`+cards(items.filter(i=>i.t===v));
+ else if(v==='flea') h+='<h1>Барахолка</h1>'+cards(items.filter(i=>i.t===v))+'<form id="flea"><input name="n" placeholder="Что продаёте" required><input name="p" type="number" min="0" placeholder="Цена, ₽" required><textarea name="d" placeholder="Описание и контакт" required></textarea><button>Подать объявление</button></form>';
+ else if(v==='cart'){h+='<h1>Корзина</h1>';
+  if(!ids.length) h+='<p>Корзина пуста. Выберите что-нибудь в <a href="#product" style="color:inherit">товарах</a>.</p>';
+  else h+=ids.map(k=>`<div class="row"><span>${esc(items[k].n)} × ${cart[k]}</span><button data-del="${k}">Убрать</button></div>`).join('')+`<h2>Итого: ${rub(ids.reduce((s,k)=>s+items[k].p*cart[k],0))}</h2><form id="order"><input placeholder="Имя" required><input type="tel" placeholder="Телефон" required><button>Оформить заказ</button></form>`;}
+ else h+='<div class="hero"><h1>Звук начинается здесь</h1><p>Инструменты, усилители и самодельные вещи для музыкантов.</p><button data-go="product">Открыть каталог</button></div><h2>Новое</h2>'+cards(items.slice().reverse());
+ m.innerHTML=h;
+}
+m.onclick=e=>{const d=e.target.dataset;
+ if(d.add){cart[d.add]=(cart[d.add]||0)+1;note='';draw()}
+ if(d.del){delete cart[d.del];draw()}
+ if(d.go)location.hash=d.go};
+m.onsubmit=e=>{e.preventDefault();const f=e.target;
+ if(f.id==='order'){cart={};note='Это демо: на настоящем сайте заказ ушёл бы в админку.'}
+ else{const x=new FormData(f);items.push({t:'flea',n:x.get('n'),p:+x.get('p'),d:x.get('d')});note='Объявление добавлено только в вашем демо.'}
+ draw();scrollTo(0,0)};
+onhashchange=()=>{note='';draw();scrollTo(0,0)};
+draw();
+</script>
+</body>
+</html>
